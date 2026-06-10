@@ -6,8 +6,8 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 # CONFIGURAÇÕES
-csv_path = Path("arquivo.csv")          # ajuste aqui
-pasta_origem = Path("telefone_fixo")
+csv_path = Path("arquivo.csv")
+pasta_origem = Path("input_png")
 pasta_destino = Path("out_webp")
 
 qualidade = 100
