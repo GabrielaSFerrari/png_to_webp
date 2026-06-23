@@ -15,7 +15,7 @@ largura_max = 768
 altura_max = 512
 
 coluna_titulo = "Image Name"
-main_key = "numero-virtual"
+main_key = "call-center"
 
 
 def menu1():
@@ -310,14 +310,19 @@ def processar_imagens(
         ):
             continue
 
-        if indice < 0 or indice >= len(rows):
+        indice_csv = indice - 1
+
+        if indice_csv < 0 or indice_csv >= len(rows):
             print(
                 f'Sem linha correspondente no CSV para '
-                f'"{arq_png.name}". Índice encontrado: {indice}.'
+                f'"{arq_png.name}". '
+                f'Índice da imagem: {indice}. '
+                f'Índice no CSV: {indice_csv}. '
+                f'Total de linhas no CSV: {len(rows)}.'
             )
             continue
 
-        row = rows[indice]
+        row = rows[indice_csv]
 
         titulo = str(
             row.get(coluna_titulo, "")
