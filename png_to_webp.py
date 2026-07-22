@@ -6,7 +6,8 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 
-csv_path = Path("arquivo.csv")
+md_path = Path("imagens.md")
+csv_path = Path("imagens.csv")
 pasta_origem = Path("input_png")
 pasta_destino = Path("out_webp")
 
@@ -14,8 +15,8 @@ qualidade = 100
 largura_max = 768
 altura_max = 512
 
-coluna_titulo = "Image Name"
-main_key = "call-center"
+coluna_titulo = "filename"
+main_key = "origem-verificada"
 
 
 def menu1():
@@ -42,6 +43,115 @@ def menu2():
     return int(entrada)
 
 
+def limpar_filename(filename):
+    nome = Path(str(filename).strip()).stem
+    nome = re.sub(
+        r"^.+?-\d+-",
+        "",
+        nome
+    )
+    nome = re.sub(
+        r"-[^-]+-\d+$",
+        "",
+        nome
+    )
+
+    return nome.strip("-")
+
+
+def extrair_campo_md(block, rotulo_regex):
+    resultado = re.search(
+        rf"\*\*{rotulo_regex}:\*\*\s*\n(.*?)(?=\n\*\*|\Z)",
+        block,
+        flags=re.DOTALL | re.IGNORECASE
+    )
+
+    if not resultado:
+        return ""
+
+    return resultado.group(1).strip()
+
+
+def converter_md_para_csv():
+    if not md_path.exists():
+        raise FileNotFoundError(
+            f'Arquivo Markdown não encontrado: "{md_path}"'
+        )
+
+    with md_path.open(
+        "r",
+        encoding="utf-8"
+    ) as arquivo:
+        content = arquivo.read()
+
+    blocks = re.split(
+        r"\n(?=## IMAGE \d+)",
+        content.strip()
+    )
+
+    rows = []
+
+    for block in blocks:
+        image_match = re.search(
+            r"## IMAGE\s+(\d+)",
+            block
+        )
+
+        if not image_match:
+            continue
+
+        filename_original = extrair_campo_md(
+            block,
+            r"FILENAME"
+        )
+
+        filename = limpar_filename(
+            filename_original
+        )
+
+        title = extrair_campo_md(
+            block,
+            r"Title"
+        )
+
+        alt_text = extrair_campo_md(
+            block,
+            r"Alt Text.*?"
+        )
+
+        rows.append({
+            "image": image_match.group(1).strip(),
+            "filename": filename,
+            "title": title,
+            "alt_text": alt_text,
+        })
+
+    if not rows:
+        raise ValueError(
+            f'Nenhuma imagem encontrada em "{md_path}".'
+        )
+
+    with csv_path.open(
+        "w",
+        encoding="utf-8",
+        newline=""
+    ) as arquivo:
+        writer = csv.DictWriter(
+            arquivo,
+            fieldnames=[
+                "image",
+                "filename",
+                "title",
+                "alt_text"
+            ]
+        )
+
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f"CSV criado a partir do Markdown: {csv_path}")
+
+
 def pedir_indices():
     entrada = input(
         "Digite os índices separados por vírgula "
@@ -62,12 +172,9 @@ def pedir_indices():
 
     return indices
 
-
 def carregar_csv():
     if not csv_path.exists():
-        raise FileNotFoundError(
-            f'Arquivo CSV não encontrado: "{csv_path}"'
-        )
+        converter_md_para_csv()
 
     with csv_path.open(
         "r",
@@ -85,7 +192,7 @@ def carregar_csv():
         raise ValueError(
             f'A coluna "{coluna_titulo}" não foi encontrada no CSV.'
         )
-
+    
     return rows, fieldnames
 
 
